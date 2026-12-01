@@ -9,10 +9,10 @@ interface MenuItem {
   name: string;
   price: number;
   category: Category;
-  desc ?: string;
+  desc?: string;
 }
 
-const cart: MenuItem[]  = [
+const cart: MenuItem[] = [
   { id: 1, name: "아메리카노", price: 4000, category: "커피", desc: "깊고 고소한 기본 커피" },
   { id: 6, name: "소금빵", price: 3500, category: "디저트" },
 ];
