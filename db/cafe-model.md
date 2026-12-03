@@ -26,8 +26,8 @@ DAY 34~42에는 주문 하나를 Firestore 문서 하나로 저장했습니다.
 
 | 열 | 가리키는 곳 |
 |---|---|
-| order_items.order_id | order.id |
-| order_items.menu_id | menu.id |
+| order_items.order_id | orders.id |
+| order_items.menu_id | menus.id |
 
 ## 4. 관계
 
