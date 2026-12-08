@@ -41,7 +41,7 @@ db.menus.find(
 )
 
 // ④ 문서 안의 필드로 읽기 — 소금빵이 담긴 주문의 합계
-db.orders.find({"items.name": "소금빵" }, { total: 1, _id: 0 })
+db.orders.find({ "items.name": "소금빵" }, { total: 1, _id: 0 })
 
 // ⑤ 고치기 — 아메리카노 값을 4200원으로
 db.menus.updateOne({ name: "아메리카노" }, { $set: { price: 4200 } })
