@@ -1,0 +1,407 @@
+{
+  "info": {
+    "name": "OZ Cafe DAY55",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Variables에서 cafePassword에 login.json의 password 값을 입력하세요. 이미 가입했으면 03부터 Send를 누르세요. 06에서 1번이 내 주문이면 08을 건너뜁니다. 09는 07에서 만든 주문을 삭제합니다."
+  },
+  "variable": [
+    {
+      "key": "cafePassword",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 처음 회원가입 · 기존 계정이면 생략",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8081/auth/signup",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"latte@example.com\",\n  \"password\": \"{{cafePassword}}\",\n  \"name\": \"라테\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"cafePassword\")) {",
+              "  console.error(\"Variables에서 cafePassword를 먼저 설정하세요.\");",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "if(pm.response.code===201) pm.test(\"라테 계정만 반환\",()=>pm.expect(pm.response.json()).to.eql({data:{id:1,email:\"latte@example.com\",name:\"라테\"}}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 중복 가입",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8081/auth/signup",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"latte@example.com\",\n  \"password\": \"{{cafePassword}}\",\n  \"name\": \"라테\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"cafePassword\")) {",
+              "  console.error(\"Variables에서 cafePassword를 먼저 설정하세요.\");",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+              "pm.test(\"오류 메시지\",()=>pm.expect(pm.response.json().error.message).to.equal(\"이미 있는 email입니다\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 로그인 · 토큰 자동 저장",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8081/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"latte@example.com\",\n  \"password\": \"{{cafePassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "for(const k of [\"cafeToken\",\"createdOrderId\",\"checkedOrders\"]) pm.collectionVariables.unset(k);",
+              "if (!pm.variables.get(\"cafePassword\")) {",
+              "  console.error(\"Variables에서 cafePassword를 먼저 설정하세요.\");",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200) pm.test(\"토큰 저장\",()=>{",
+              " const token=pm.response.json().data.token;",
+              " pm.expect(token).to.be.a(\"string\").and.match(/^[^.]+[.][^.]+[.][^.]+$/);",
+              " pm.collectionVariables.set(\"cafeToken\",token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 틀린 비밀번호",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8081/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"latte@example.com\",\n  \"password\": \"latte-cafe-2025\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));",
+              "pm.test(\"오류 메시지\",()=>pm.expect(pm.response.json().error.message).to.equal(\"이메일 또는 비밀번호가 맞지 않습니다\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 토큰 없이 조회",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8081/orders",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));",
+              "pm.test(\"Bearer 헤더\",()=>pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.equal(\"Bearer\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 내 주문 조회",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8081/orders",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{cafeToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"checkedOrders\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "if(pm.response.code===200){",
+              " const orders=pm.response.json().data;",
+              " if(Array.isArray(orders)&&orders.every(o=>Number(o.id)>1)) pm.collectionVariables.set(\"checkedOrders\",\"yes\");",
+              " pm.test(\"과제 초기 상태는 빈 배열\",()=>pm.expect(orders).to.eql([]));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 새 주문 · 번호 자동 저장",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8081/orders",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{cafeToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    3,\n    5\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"createdOrderId\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "if(pm.response.code===201){",
+              " const order=pm.response.json().data;",
+              " if(Number.isSafeInteger(order.id)&&order.id>1) pm.collectionVariables.set(\"createdOrderId\",String(order.id));",
+              " pm.test(\"주문자 1번\",()=>pm.expect(order.user_id).to.equal(1));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 남의 주문 취소 시도",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:8081/orders/1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{cafeToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.collectionVariables.get(\"checkedOrders\")!==\"yes\" || !pm.collectionVariables.get(\"createdOrderId\")) pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));",
+              "pm.test(\"오류 메시지\",()=>pm.expect(pm.response.json().error.message).to.equal(\"내 주문만 취소할 수 있습니다\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 방금 만든 주문 취소",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:8081/orders/{{createdOrderId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{cafeToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id=pm.collectionVariables.get(\"createdOrderId\");",
+              "if(!id || Number(id)<=1 || pm.variables.get(\"createdOrderId\")!==id) pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));",
+              "if(pm.response.code===204) pm.collectionVariables.unset(\"createdOrderId\");"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
